@@ -84,6 +84,8 @@ Ispis `R=` TRIG↓→ECHO↑, `F=` TRIG↓→ECHO↓, `W=` širina [µs], micros
 | 6 | nova | 2192 | 5436 | 892 | — |
 | 7 | nova | 2210 | 5388 | 844 | — |
 
+Snimci osciloskopa za svih 7 modula: [osciloskop/slike/](osciloskop/slike/README.md).
+
 Rasipanje F kod svih: ±1 perioda (25 µs). Merenja dana 1 (različita postavka) nisu merodavna za poređenje.
 
 Stara serija: ECHO↑ ~0,45 ms, širina ≈ vreme leta. Nova serija: ECHO↑ ~2,2 ms, širina ≠ vreme leta.
