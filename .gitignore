@@ -1,0 +1,5 @@
+CLAUDE.md
+.claude/
+.pio/
+.vscode/
+__pycache__/

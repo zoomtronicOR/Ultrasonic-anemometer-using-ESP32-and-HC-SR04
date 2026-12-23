@@ -1,0 +1,38 @@
+# Ultrazvučni anemometar sa ESP32 i HC-SR04
+
+Merenje brzine i smera vetra pomoću četiri HC-SR04 modula na krstastom nosaču i ESP32.
+Brzina vetra se računa iz razlike vremena leta zvuka u suprotnim smerovima.
+
+![Nosač](anemometar_4x_hcsr04_krstasti_nosac.png)
+
+## Sadržaj
+
+| Fajl / folder | Opis |
+|---|---|
+| [ultrazvucni-anemometar.md](ultrazvucni-anemometar.md) | princip rada, šema povezivanja, plan testiranja |
+| [anemometar-montaza-i-testiranje.html](anemometar-montaza-i-testiranje.html) | uputstvo za montažu i testiranje |
+| [evidencija-modula.md](evidencija-modula.md) | merenja svih HC-SR04 modula i zaključci |
+| [plan-rada.md](plan-rada.md) | stanje projekta i sledeći koraci |
+| [test_jedan_modul/](test_jedan_modul/) | PlatformIO test program za jedan modul |
+| [osciloskop/](osciloskop/) | pokušaj USB veze sa osciloskopom Agilent DSO3062A |
+
+## Hardver
+
+- ESP32 DevKit
+- 4× HC-SR04 (testirano 7 modula, numerisani 1–7)
+- TRIG S1+S2 → GPIO25, TRIG S3+S4 → GPIO26
+- ECHO S1..S4 → GPIO34, 35, 32, 33, svaki preko razdelnika 1 kΩ / 2 kΩ (5 V → 3,3 V)
+- napajanje modula 5 V
+
+## Test program
+
+```
+cd test_jedan_modul
+pio run -t upload
+```
+
+Serijski port 115200 baud. Ispis po merenju: `R=` TRIG↓→ECHO↑, `F=` TRIG↓→ECHO↓, `W=` širina ECHO (µs).
+
+## Stanje
+
+Vidi [plan-rada.md](plan-rada.md).
