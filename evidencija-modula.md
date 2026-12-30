@@ -184,3 +184,17 @@ Posle kalibracije, 64 s mirnog vazduha:
 | brzina | 0,16 m/s | 0,25 | 0,00 | 0,70 |
 
 12/64 prozora (19 %) odbačeno zbog preskoka periode (slip −21…−26 µs) — provera ih ispravno hvata.
+
+### Test sa vetrom (2026-12-30): ventilator ~6 m/s (ručni anemometar), pravac S–J
+
+Zapis `/data` 150 s. Bez vetra t34 = t43 ≈ 500,5 µs. Sa vetrom (sa severa):
+
+| | bez vetra | očekivano za 6 m/s (±L·v/c² = ±8,6 µs) | izmereno (većina) | povremeno |
+|---|---|---|---|---|
+| t34 (S→J) | 500,5 | ~492 | **469,5** | 491,5 / 494,5 |
+| t43 (J→S) | 500,5 | ~509 | **525,5–527,5** | — |
+
+Prikazano ~20 m/s umesto 6. Uzrok: vetar menja amplitudu signala na prijemniku, pa HC-SR04 okida na susednoj periodi
+(t34: 491,5 → 469,5 = jedna perioda). Preskoci u suprotnim smerovima su suprotnog znaka, pa se u zbiru t34+t43 poništavaju —
+postojeća provera preskoka ih NE vidi. Dodatno: S2 (t12) preskače i bez vetra (477,5 umesto 500,5).
+Zaključak: merenje vetra zahteva razrešavanje periode (unwrap); ovako je firmware v1 neupotrebljiv na vetru.
