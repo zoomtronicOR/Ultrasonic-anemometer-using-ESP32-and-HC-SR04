@@ -198,3 +198,19 @@ Prikazano ~20 m/s umesto 6. Uzrok: vetar menja amplitudu signala na prijemniku, 
 (t34: 491,5 → 469,5 = jedna perioda). Preskoci u suprotnim smerovima su suprotnog znaka, pa se u zbiru t34+t43 poništavaju —
 postojeća provera preskoka ih NE vidi. Dodatno: S2 (t12) preskače i bez vetra (477,5 umesto 500,5).
 Zaključak: merenje vetra zahteva razrešavanje periode (unwrap); ovako je firmware v1 neupotrebljiv na vetru.
+
+### Test sa vetrom posle softverske korekcije preskoka (2026-12-30), 2× 30 s, sa severa, ~6 m/s
+
+| | vetar 1 | vetar 2 |
+|---|---|---|
+| prikazana brzina | 3,5–3,9 m/s | 2,1–2,5 m/s |
+| smer | 0° (sever) ✔ | 0° (sever) ✔ |
+| t34 (niz vetar), očekivano −8,6 µs | −8 µs ✔ | −6 µs |
+| t43 (uz vetar), očekivano +8,6 µs | +2 µs ✘ | 0…+2 µs ✘ |
+| odbačeno (provera) | ~50 % | ~35 % |
+
+Korekcija je uklonila skokove od cele periode (nema više 20 m/s), mirovanje 0–0,5 m/s, smer tačan.
+Brzina je i dalje 40–60 % stvarne i razlikuje se između dva ista vetra. t43 se pomera mnogo manje od očekivanog:
+HC-SR04 okida na pragu amplitude, pa se trenutak detekcije pomera i kontinualno sa jačinom signala (ne samo za cele periode).
+Taj pomak zavisi od turbulencije i ne može se ukloniti softverom ni jednim faktorom skaliranja.
+Zaključak: sa HC-SR04 pouzdan je smer, brzina samo grubo. Za tačnu brzinu treba fazna/vremenska detekcija (drugi hardver).

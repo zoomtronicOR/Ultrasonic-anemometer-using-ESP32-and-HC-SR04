@@ -25,4 +25,5 @@
 - [x] Firmware v1: merenje 46 Hz, medijana 1 s, kalibracija nule, provera preskoka, brzina i smer, WiFiManager, web stranica — 2026-12-30
 - [ ] MQTT za Home Assistant (discovery)
 - [ ] Kalibracija nule u zatvorenoj kutiji (bez vetra), sa stvarnom temperaturom
-- [ ] Test na vetru / poređenje sa referentnim anemometrom
+- [x] Test na vetru (ventilator 6 m/s): smer tačan, brzina 40–60 % stvarne; uzrok: pomak detekcije sa amplitudom kod HC-SR04 — 2026-12-30
+- [ ] Odluka: ostati na HC-SR04 (smer + gruba brzina) ili preći na fazno/TDC merenje (npr. TDC1000+TDC7200, MAX35103)

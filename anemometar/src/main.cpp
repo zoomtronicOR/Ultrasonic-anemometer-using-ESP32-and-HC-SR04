@@ -11,7 +11,8 @@
 
 const float L = 0.174f;           // m, mrežica–mrežica, oba para
 const int PAUZA_MS = 10;          // posle svakog para, da utihnu odjeci u nosaču
-const float PRESKOK_US = 8.0f;    // |(t12+t21) − (t34+t43)| iznad toga = preskok periode (25 µs); posle kalibracije je 0–3 µs
+const float P_US = 25.0f;         // perioda 40 kHz: vetar menja amplitudu, pa HC-SR04 okine perioda ranije/kasnije
+const float PRESKOK_US = 8.0f;    // |(t12+t21) − (t34+t43)| posle korekcije iznad toga = neispravno; inače 0–3 µs
 const int KAL_PROZORA = 11;       // kalibracija = medijana medijana 11 prozora (otporno na preskok u nekom prozoru)
 
 // par 0: S1 zapad, S2 istok (TRIG 25); par 1: S3 sever, S4 jug (TRIG 26)
@@ -22,6 +23,16 @@ Preferences prefs;
 WebServer web(80);
 char last[256] = "{\"ok\":false,\"err\":\"start\"}";   // poslednji JSON red, za /data
 float off[4] = {0, 0, 0, 0};      // µs, stalni pomak svakog prijemnika (kalibracija)
+
+// Praćenje preskoka periode: po osi T = (tf+tb)/2 i D = (tb−tf)/2 iz prethodne ispravne sekunde.
+// shortcut: radi dok se vetar po osi ne promeni za > ~8,7 m/s između dve sekunde i dok uređaj ne krene usred
+// vetra jačeg od ~8,7 m/s po osi (tada uhvati pogrešnu periodu); za pouzdano rešenje treba fazna detekcija (drugi hardver).
+float trT[2], trD[2];
+bool trOk = false;
+int trFail = 0;
+
+// pomera t za ceo broj perioda tako da bude najbliže očekivanom
+float unwrap(float t, float expect) { return t - P_US * roundf((t - expect) / P_US); }
 
 const int MAXN = 64;
 long buf[4][MAXN];
@@ -73,6 +84,7 @@ void selfTest() {
   bool ok = fabsf(w.vx - 5) < 0.05f && fabsf(w.vy) < 0.01f && fabsf(w.dir - 270) < 0.5f;
   w = wind(t0, t0, t0 + d, t0 - d);        // duva ka severu = sa juga
   ok = ok && fabsf(w.vy - 5) < 0.05f && fabsf(w.dir - 180) < 0.5f;
+  ok = ok && unwrap(469.5f, 491.5f) == 494.5f && unwrap(527.5f, 509.0f) == 502.5f && unwrap(500.5f, 492.0f) == 500.5f;
   Serial.println(ok ? "selftest OK" : "selftest GRESKA");
 }
 
@@ -113,6 +125,7 @@ void endWindow() {
   if (kalLeft > 0) {
     kalLeft--;
     for (int i = 0; i < 4; i++) kalBuf[i][kalLeft] = lroundf(m[i] * 2);   // pola µs
+    trOk = false;
     if (kalLeft == 0) {
       float t0 = L / (331.3f + 0.606f * kalTemp) * 1e6f;
       for (int i = 0; i < 4; i++) off[i] = median(kalBuf[i], KAL_PROZORA) / 2 - t0;
@@ -125,9 +138,30 @@ void endWindow() {
 
   // S2 prima od S1 → t12; S1 od S2 → t21; S4 od S3 → t34; S3 od S4 → t43
   float t12 = m[1] - off[1], t21 = m[0] - off[0], t34 = m[3] - off[3], t43 = m[2] - off[2];
-  float slip = (t12 + t21) - (t34 + t43);
+  float f[2] = {t12, t34}, b[2] = {t21, t43};
+  if (!trOk) {   // početak: obe ose oko medijane sva četiri vremena, bez vetra
+    long q[4] = {lroundf(t12), lroundf(t21), lroundf(t34), lroundf(t43)};
+    trT[0] = trT[1] = median(q, 4);
+    trD[0] = trD[1] = 0;
+  }
+  float T[2], D[2];
+  for (int a = 0; a < 2; a++) {
+    f[a] = unwrap(f[a], trT[a] - trD[a]);
+    b[a] = unwrap(b[a], trT[a] + trD[a]);
+    T[a] = (f[a] + b[a]) / 2;
+    D[a] = (b[a] - f[a]) / 2;
+  }
+  t12 = f[0]; t21 = b[0]; t34 = f[1]; t43 = b[1];
+  float slip = 2 * (T[0] - T[1]);
   Wind w = wind(t12, t21, t34, t43);
   bool ok = fabsf(slip) < PRESKOK_US;
+  if (ok) {
+    for (int a = 0; a < 2; a++) { trT[a] = T[a]; trD[a] = D[a]; }
+    trOk = true;
+    trFail = 0;
+  } else if (++trFail >= 5) {
+    trOk = false;   // praćenje se izgubilo: kreni ispočetka
+  }
   snprintf(last, sizeof(last), "{\"ok\":%s,\"v\":%.2f,\"dir\":%.0f,\"vx\":%.2f,\"vy\":%.2f,\"c\":%.1f,"
                 "\"t\":[%.1f,%.1f,%.1f,%.1f],\"slip\":%.1f,\"n\":%d}",
                 ok ? "true" : "false", w.speed, w.dir, w.vx, w.vy, w.c,
