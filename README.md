@@ -14,6 +14,7 @@ Brzina vetra se računa iz razlike vremena leta zvuka u suprotnim smerovima.
 | [evidencija-modula.md](evidencija-modula.md) | merenja svih HC-SR04 modula i zaključci |
 | [plan-rada.md](plan-rada.md) | stanje projekta i sledeći koraci |
 | [test_jedan_modul/](test_jedan_modul/) | PlatformIO test program za jedan modul |
+| [test_parovi/](test_parovi/) | PlatformIO test program za oba para na nosaču |
 | [osciloskop/](osciloskop/) | pokušaj USB veze sa osciloskopom Agilent DSO3062A |
 
 ## Hardver

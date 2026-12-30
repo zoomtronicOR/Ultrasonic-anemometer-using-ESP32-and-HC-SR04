@@ -128,3 +128,29 @@ Sledeće (kasnije, po dogovoru): test para — dva modula okrenuta jedan prema d
 4. Paket od 40 kHz na T pinu predajnika (CH1 na T pin, CH2 ECHO, okidanje CH2↑, 100 µs/div, T marker na sredini) — za modul 1, modul 2 i jedan novi: gde je stvarna emisija u odnosu na ECHO↑.
 5. Persistence (Display → Persistence) na ECHO↓ za izabrane module: koliko ivica šeta.
 6. Konačan izbor 4 modula i parova S1–S2 / S3–S4, pa test para (plan testiranja, tačka 1).
+
+## 7. Test parova na nosaču (2026-12-30)
+
+Montaža: S1 zapad = modul 1, S2 istok = modul 2, S3 sever = modul 3, S4 jug = modul 4.
+L (mrežica–mrežica) = 174 mm za oba para → vreme leta ~500 µs na 27 °C.
+Program [test_parovi/](test_parovi/): naizmenično okida par 1–2 (GPIO25) i par 3–4 (GPIO26), ispisuje F = TRIG↓→ECHO↓ za svaki modul (µs). ~5 Hz.
+
+| Prijemnik | Smer | F srednje [µs] | Raspon [µs] |
+|---|---|---|---|
+| S1 (zapad) | I→Z | 961 | 943–989 |
+| S2 (istok) | Z→I | 951 | 936–965 |
+| S3 (sever) | J→S | 920 | 915–944 |
+| S4 (jug) | S→J | 979 | 973–1003 |
+
+Svi smerovi rade, nema ispada. Razlike među modulima (do ~60 µs) uklanja kalibracija nule.
+
+Šum u mirnom vazduhu (30 s, 149 merenja), razlika suprotnih smerova; osetljivost 2L/c² ≈ 2,9 µs po m/s:
+
+| Osa | Srednja razlika [µs] | std 1 merenja | std proseka 10 merenja |
+|---|---|---|---|
+| X (S2−S1) | −10,0 | 11,1 µs (3,8 m/s) | 3,1 µs (1,1 m/s) |
+| Y (S4−S3) | +58,8 | 10,9 µs (3,8 m/s) | 4,5 µs (1,6 m/s) |
+
+Zaključak: glavni izvor šuma je preskakanje periode od 40 kHz (25 µs ≈ 8,7 m/s). Usrednjavanje pomaže manje od √N
+(stanja preskakanja traju duže) → finalni firmware: veća brzina merenja (više uzoraka u sekundi) + medijana + prosek.
+Realna očekivana tačnost sa HC-SR04: reda ±1 m/s posle usrednjavanja ~1–2 s.

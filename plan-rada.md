@@ -19,11 +19,9 @@
 
 ## Sledeće
 
-- [ ] Test para: dva modula okrenuta jedan prema drugom (S1 šalje, S2 prima)
-  - izmeriti F u paru, rasipanje, uticaj rastojanja
-  - proveriti da li modul koji samo prima (bez sopstvenog TRIG) ispravno detektuje tuđi paket
-- [ ] Izbor rasporeda: koji modul ide na koju poziciju (S1–S4)
+- [x] Montaža na nosač: S1 zapad = 1, S2 istok = 2, S3 sever = 3, S4 jug = 4; L = 174 mm — 2026-12-30
+- [x] Test oba para na nosaču: svi smerovi rade; šum ~3,8 m/s po merenju, ~1–1,6 m/s posle 10 merenja — 2026-12-30
+- [ ] Merenje šuma pri većoj brzini merenja (više uzoraka/s) — od toga zavisi tačnost
 - [ ] Finalni firmware: merenje po smerovima, kalibracija nule, filtriranje, proračun brzine i smera
-- [ ] Montaža na nosač
 - [ ] Kalibracija nule u zatvorenoj kutiji (bez vetra)
 - [ ] Test na vetru / poređenje sa referentnim anemometrom
