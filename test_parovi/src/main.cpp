@@ -4,6 +4,7 @@
 // par 1: S3 sever (GPIO32) + S4 jug   (GPIO33), TRIG GPIO26
 const int TRIG[2] = {25, 26};
 const int ECHO[2][2] = {{34, 35}, {32, 33}};
+const int PAUZA_MS = 10;  // pauza posle svakog para: da utihnu odjeci u nosaču
 
 void setup() {
   Serial.begin(115200);
@@ -37,9 +38,9 @@ void measure(int p, long f[2]) {
 void loop() {
   long a[2], b[2];
   measure(0, a);
-  delay(50);  // da utihnu odjeci pre drugog para
+  delay(PAUZA_MS);
   measure(1, b);
   // S1 prima od S2 = smer istok→zapad, itd.
   Serial.printf("S1=%ld S2=%ld S3=%ld S4=%ld\n", a[0], a[1], b[0], b[1]);
-  delay(150);
+  delay(PAUZA_MS);
 }

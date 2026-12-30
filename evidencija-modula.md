@@ -154,3 +154,17 @@ Svi smerovi rade, nema ispada. Razlike među modulima (do ~60 µs) uklanja kalib
 Zaključak: glavni izvor šuma je preskakanje periode od 40 kHz (25 µs ≈ 8,7 m/s). Usrednjavanje pomaže manje od √N
 (stanja preskakanja traju duže) → finalni firmware: veća brzina merenja (više uzoraka u sekundi) + medijana + prosek.
 Realna očekivana tačnost sa HC-SR04: reda ±1 m/s posle usrednjavanja ~1–2 s.
+
+### Brza varijanta (2026-12-30): pauza 10 ms posle svakog para → 45,8 Hz po paru
+
+Analiza: [test_parovi/sum.py](test_parovi/sum.py) (`python sum.py 120`). Mirni vazduh, 120 s, 5498 merenja, 0 ispada.
+
+| Osa | 1 merenje | Prosek 1 s | Medijana 1 s | Raspon medijana (120 s) |
+|---|---|---|---|---|
+| X (S2−S1) | ±3,71 m/s | ±0,71 m/s | **±0,24 m/s** | 1,39 m/s |
+| Y (S4−S3) | ±4,32 m/s | ±0,62 m/s | **±0,09 m/s** | 1,04 m/s |
+
+Zaključak: brže merenje + medijana u prozoru od 1 s smanjuje šum ~15× u odnosu na 5 Hz / prosek.
+Medijana nije preskočila ceo period (raspon ≪ 8,7 m/s), ali u mirnom vazduhu; na vetru se odnos nivoa može menjati.
+Za firmware: 46 Hz po paru, medijana 1 s. Zaštita od preskoka: zbir t12+t21 mora biti jednak zbiru t34+t43 (oba = 2L/c);
+odstupanje ~25 µs znači preskok periode u jednom smeru.
