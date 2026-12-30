@@ -23,7 +23,7 @@
 - [x] Test oba para na nosaču: svi smerovi rade; šum ~3,8 m/s po merenju, ~1–1,6 m/s posle 10 merenja — 2026-12-30
 - [x] Brzo merenje (45,8 Hz po paru) + medijana 1 s: šum ±0,1–0,25 m/s u mirnom vazduhu — 2026-12-30
 - [x] Firmware v1: merenje 46 Hz, medijana 1 s, kalibracija nule, provera preskoka, brzina i smer, WiFiManager, web stranica — 2026-12-30
-- [ ] MQTT za Home Assistant (discovery)
+- [x] MQTT za Home Assistant (discovery: brzina, smer), podešavanje brokera na web stranici — 2026-12-30 (nije testirano sa brokerom)
 - [ ] Kalibracija nule u zatvorenoj kutiji (bez vetra), sa stvarnom temperaturom
 - [x] Test na vetru (ventilator 6 m/s): smer tačan, brzina 40–60 % stvarne; uzrok: pomak detekcije sa amplitudom kod HC-SR04 — 2026-12-30
 - [ ] Odluka: ostati na HC-SR04 (smer + gruba brzina) ili preći na fazno/TDC merenje (npr. TDC1000+TDC7200, MAX35103)

@@ -25,6 +25,13 @@ input,button{font-size:16px;padding:6px 10px;background:#222;color:#eee;border:1
 <table id="t"></table>
 <div class="row">Kalibracija nule (bez vetra): <input id="tc" type="number" step="0.1" value="20" style="width:70px"> °C
 <button onclick="kal()">Kalibriši</button></div>
+<h1 style="margin-top:24px">MQTT (Home Assistant) <span id="mq" style="font-size:14px;color:#aaa"></span></h1>
+<form method="post" action="/mqtt" style="display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:center">
+<label>Broker</label><input name="h" id="mh" placeholder="192.168.88.10">
+<label>Port</label><input name="p" id="mp" type="number" value="1883">
+<label>Korisnik</label><input name="u" id="mu">
+<label>Lozinka</label><input name="w" type="password" placeholder="prazno = ostaje ista">
+<span></span><button>Sačuvaj</button></form>
 <script>
 const S=["S","SSI","SI","ISI","I","IJI","JI","JJI","J","JJZ","JZ","ZJZ","Z","ZSZ","SZ","SSZ"],H=[];
 function kal(){if(confirm("Senzori pokriveni, bez vetra?"))fetch("/kal?t="+document.getElementById("tc").value).then(r=>r.json()).then(j=>st(j.err||"Kalibracija u toku (11 s)"))}
@@ -43,5 +50,6 @@ H.push(j.ok?j.v:null);if(H.length>300)H.shift();draw();
 document.getElementById("t").innerHTML=j.t?[["vx (ka istoku)",j.vx+" m/s"],["vy (ka severu)",j.vy+" m/s"],["brzina zvuka",j.c+" m/s"],
 ["t12 / t21",j.t[0]+" / "+j.t[1]+" µs"],["t34 / t43",j.t[2]+" / "+j.t[3]+" µs"],["preskok (slip)",j.slip+" µs"],["merenja/s",j.n]]
 .map(r=>"<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>").join(""):""}catch(e){st("Nema veze sa uređajem")}}
+fetch("/mqtt").then(r=>r.json()).then(j=>{mh.value=j.h;mp.value=j.p;mu.value=j.u;mq.textContent=j.h?(j.conn?"povezan":"nije povezan"):"nije podešen"});
 setInterval(tick,1000);tick();
 </script></body></html>)HTML";

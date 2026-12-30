@@ -5,6 +5,7 @@
 #include <Preferences.h>
 #include <WiFiManager.h>     // tzapu/WiFiManager: portal za prvo povezivanje
 #include <WebServer.h>
+#include <PubSubClient.h>   // knolleary/PubSubClient: MQTT za Home Assistant
 #include "page.h"
 #include <algorithm>
 #include <math.h>
@@ -21,6 +22,10 @@ const int ECHO[4] = {34, 35, 32, 33};   // S1, S2, S3, S4
 
 Preferences prefs;
 WebServer web(80);
+WiFiClient net;
+PubSubClient mqtt(net);
+String mqHost, mqUser, mqPass;    // podešava se na web stranici, čuva u Preferences
+int mqPort = 1883;
 char last[256] = "{\"ok\":false,\"err\":\"start\"}";   // poslednji JSON red, za /data
 float off[4] = {0, 0, 0, 0};      // µs, stalni pomak svakog prijemnika (kalibracija)
 
@@ -167,6 +172,38 @@ void endWindow() {
                 ok ? "true" : "false", w.speed, w.dir, w.vx, w.vy, w.c,
                 t12, t21, t34, t43, slip, n[0]);
   Serial.println(last);
+  if (ok && mqtt.connected()) {
+    char st[64];
+    snprintf(st, sizeof(st), "{\"v\":%.2f,\"dir\":%.0f}", w.speed, w.dir);
+    mqtt.publish("anemometar/state", st);
+  }
+}
+
+// MQTT discovery: Home Assistant sam pravi uređaj "Anemometar" sa dva senzora
+void discovery(const char *id, const char *name, const char *tpl, const char *unit, const char *extra) {
+  char topic[64], cfg[400];
+  snprintf(topic, sizeof(topic), "homeassistant/sensor/anemometar_%s/config", id);
+  snprintf(cfg, sizeof(cfg),
+           "{\"name\":\"%s\",\"uniq_id\":\"anemometar_%s\",\"stat_t\":\"anemometar/state\","
+           "\"val_tpl\":\"{{value_json.%s}}\",\"unit_of_meas\":\"%s\",%s\"avty_t\":\"anemometar/status\","
+           "\"dev\":{\"ids\":[\"anemometar\"],\"name\":\"Anemometar\",\"mdl\":\"ESP32 + 4x HC-SR04\"}}",
+           name, id, tpl, unit, extra);
+  mqtt.publish(topic, cfg, true);
+}
+
+void mqttLoop() {
+  static uint32_t lastTry = 0;
+  if (mqHost.isEmpty() || WiFi.status() != WL_CONNECTED) return;
+  if (!mqtt.connected()) {
+    if (lastTry && millis() - lastTry < 30000) return;   // pokušaj na 30 s: connect blokira merenje dok čeka
+    lastTry = millis();
+    mqtt.setServer(mqHost.c_str(), mqPort);
+    if (!mqtt.connect("anemometar", mqUser.c_str(), mqPass.c_str(), "anemometar/status", 0, true, "offline")) return;
+    discovery("brzina", "Brzina vetra", "v", "m/s", "\"dev_cla\":\"wind_speed\",\"stat_cla\":\"measurement\",");
+    discovery("smer", "Smer vetra", "dir", "°", "");
+    mqtt.publish("anemometar/status", "online", true);
+  }
+  mqtt.loop();
 }
 
 void setup() {
@@ -174,6 +211,11 @@ void setup() {
   for (int p = 0; p < 2; p++) { pinMode(TRIG[p], OUTPUT); digitalWrite(TRIG[p], LOW); }
   for (int e : ECHO) pinMode(e, INPUT);
   prefs.begin("anemometar");
+  mqHost = prefs.getString("mh", "");
+  mqPort = prefs.getInt("mp", 1883);
+  mqUser = prefs.getString("mu", "");
+  mqPass = prefs.getString("mw", "");
+  mqtt.setBufferSize(512);   // discovery poruke su duže od podrazumevanih 256 B
   if (prefs.getBytes("off", off, sizeof(off)) != sizeof(off))
     Serial.println("{\"err\":\"nema kalibracije, posaljite K <temperatura>\"}");
   selfTest();
@@ -189,6 +231,23 @@ void setup() {
   web.on("/kal", [] {
     bool ok = startKal(web.arg("t").toFloat());
     web.send(ok ? 200 : 400, "application/json", ok ? "{\"kal\":\"start\"}" : "{\"err\":\"temperatura -30..60\"}");
+  });
+  web.on("/mqtt", HTTP_GET, [] {
+    char j[160];
+    snprintf(j, sizeof(j), "{\"h\":\"%s\",\"p\":%d,\"u\":\"%s\",\"conn\":%s}",
+             mqHost.c_str(), mqPort, mqUser.c_str(), mqtt.connected() ? "true" : "false");
+    web.send(200, "application/json", j);
+  });
+  web.on("/mqtt", HTTP_POST, [] {
+    mqHost = web.arg("h"); mqHost.trim();
+    mqPort = web.arg("p").toInt() > 0 ? web.arg("p").toInt() : 1883;
+    mqUser = web.arg("u");
+    if (web.arg("w").length()) mqPass = web.arg("w");   // prazno polje = lozinka ostaje ista
+    prefs.putString("mh", mqHost); prefs.putInt("mp", mqPort);
+    prefs.putString("mu", mqUser); prefs.putString("mw", mqPass);
+    mqtt.disconnect();
+    web.sendHeader("Location", "/");
+    web.send(303);
   });
   web.begin();
 }
@@ -211,4 +270,5 @@ void loop() {
   }
   if (Serial.available()) command();
   web.handleClient();
+  mqttLoop();
 }

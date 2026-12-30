@@ -48,5 +48,7 @@ pio run -t upload
 
 - Prvo pokretanje: Wi-Fi mreža **Anemometar-Setup**, portal na 192.168.4.1 za izbor mreže (WiFiManager).
 - Web stranica: `http://<IP uređaja>` — kompas, brzina, grafikon 5 min, brojevi, kalibracija nule. JSON: `/data`.
+- MQTT: broker, port, korisnik i lozinka se upisuju na web stranici (čuvaju se u ESP32). Home Assistant sam pronalazi uređaj **Anemometar** (brzina i smer vetra). Teme: `anemometar/state`, `anemometar/status`.
+- Napomena: brzina je gruba (HC-SR04 ograničenje, vidi evidenciju); smer je pouzdan.
 - Serijski port 115200: jedan JSON red u sekundi; komanda `K 20.5` = kalibracija nule na 20,5 °C, `?` = pomaci.
 - Kalibracija nule: senzori pokriveni (bez vetra), upisati stvarnu temperaturu; traje 11 s, čuva se u memoriji ESP32.
