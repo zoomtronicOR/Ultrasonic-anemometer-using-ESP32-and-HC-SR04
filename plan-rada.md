@@ -22,6 +22,7 @@
 - [x] Montaža na nosač: S1 zapad = 1, S2 istok = 2, S3 sever = 3, S4 jug = 4; L = 174 mm — 2026-12-30
 - [x] Test oba para na nosaču: svi smerovi rade; šum ~3,8 m/s po merenju, ~1–1,6 m/s posle 10 merenja — 2026-12-30
 - [x] Brzo merenje (45,8 Hz po paru) + medijana 1 s: šum ±0,1–0,25 m/s u mirnom vazduhu — 2026-12-30
-- [ ] Finalni firmware: merenje po smerovima, kalibracija nule, filtriranje, proračun brzine i smera
-- [ ] Kalibracija nule u zatvorenoj kutiji (bez vetra)
+- [x] Firmware v1: merenje 46 Hz, medijana 1 s, kalibracija nule, provera preskoka, brzina i smer, WiFiManager, web stranica — 2026-12-30
+- [ ] MQTT za Home Assistant (discovery)
+- [ ] Kalibracija nule u zatvorenoj kutiji (bez vetra), sa stvarnom temperaturom
 - [ ] Test na vetru / poređenje sa referentnim anemometrom

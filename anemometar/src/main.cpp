@@ -1,0 +1,180 @@
+// Ultrazvučni anemometar: ESP32 + 4× HC-SR04 na krstastom nosaču.
+// Meri F = TRIG↓ → ECHO↓ za svaki prijemnik, 46 Hz po paru, medijana u prozoru od 1 s.
+// Serijski port 115200: jedan JSON red u sekundi. Komande: "K 27.0" kalibracija nule na 27,0 °C, "?" pomaci.
+#include <Arduino.h>
+#include <Preferences.h>
+#include <WiFiManager.h>     // tzapu/WiFiManager: portal za prvo povezivanje
+#include <WebServer.h>
+#include "page.h"
+#include <algorithm>
+#include <math.h>
+
+const float L = 0.174f;           // m, mrežica–mrežica, oba para
+const int PAUZA_MS = 10;          // posle svakog para, da utihnu odjeci u nosaču
+const float PRESKOK_US = 8.0f;    // |(t12+t21) − (t34+t43)| iznad toga = preskok periode (25 µs); posle kalibracije je 0–3 µs
+const int KAL_PROZORA = 11;       // kalibracija = medijana medijana 11 prozora (otporno na preskok u nekom prozoru)
+
+// par 0: S1 zapad, S2 istok (TRIG 25); par 1: S3 sever, S4 jug (TRIG 26)
+const int TRIG[2] = {25, 26};
+const int ECHO[4] = {34, 35, 32, 33};   // S1, S2, S3, S4
+
+Preferences prefs;
+WebServer web(80);
+char last[256] = "{\"ok\":false,\"err\":\"start\"}";   // poslednji JSON red, za /data
+float off[4] = {0, 0, 0, 0};      // µs, stalni pomak svakog prijemnika (kalibracija)
+
+const int MAXN = 64;
+long buf[4][MAXN];
+int n[4];
+
+// okida par p; f[] = TRIG↓ → ECHO↓ za oba prijemnika para [µs], -1 ako nema
+void measure(int p, long f[2]) {
+  const int *e = &ECHO[2 * p];
+  long r[2] = {-1, -1};
+  f[0] = f[1] = -1;
+  digitalWrite(TRIG[p], HIGH);
+  delayMicroseconds(10);
+  noInterrupts();
+  digitalWrite(TRIG[p], LOW);
+  uint32_t t0 = micros();
+  while ((f[0] < 0 || f[1] < 0) && micros() - t0 < 30000) {
+    long t = micros() - t0;
+    for (int i = 0; i < 2; i++) {
+      int v = digitalRead(e[i]);
+      if (r[i] < 0 && v) r[i] = t;
+      else if (r[i] >= 0 && f[i] < 0 && !v) f[i] = t;
+    }
+  }
+  interrupts();
+}
+
+float median(long *a, int k) {
+  std::sort(a, a + k);
+  return a[k / 2];   // uvek stvarni uzorak: prosek dve periode bi sakrio preskok od provere
+}
+
+struct Wind { float vx, vy, speed, dir, c; };
+
+// t12 = zapad→istok, t21 = istok→zapad, t34 = sever→jug, t43 = jug→sever [µs]
+// vx + ka istoku, vy + ka severu; dir = odakle duva (0 = sever, 90 = istok)
+Wind wind(float t12, float t21, float t34, float t43) {
+  Wind w;
+  w.vx = L / 2 * (1e6f / t12 - 1e6f / t21);
+  w.vy = L / 2 * (1e6f / t43 - 1e6f / t34);
+  w.c = L / 4 * (1e6f / t12 + 1e6f / t21 + 1e6f / t34 + 1e6f / t43);
+  w.speed = hypotf(w.vx, w.vy);
+  w.dir = fmodf(atan2f(-w.vx, -w.vy) * 180 / PI + 360, 360);
+  return w;
+}
+
+void selfTest() {
+  float t0 = L / 347.7f * 1e6f, d = 2 * L * 5 / (347.7f * 347.7f) * 1e6f / 2;  // vetar 5 m/s
+  Wind w = wind(t0 - d, t0 + d, t0, t0);   // duva ka istoku = sa zapada
+  bool ok = fabsf(w.vx - 5) < 0.05f && fabsf(w.vy) < 0.01f && fabsf(w.dir - 270) < 0.5f;
+  w = wind(t0, t0, t0 + d, t0 - d);        // duva ka severu = sa juga
+  ok = ok && fabsf(w.vy - 5) < 0.05f && fabsf(w.dir - 180) < 0.5f;
+  Serial.println(ok ? "selftest OK" : "selftest GRESKA");
+}
+
+int kalLeft = 0;                  // >0: kalibracija u toku
+float kalTemp;
+long kalBuf[4][KAL_PROZORA];
+
+// vraća false ako temperatura nije razumna
+bool startKal(float temp) {
+  if (!(temp >= -30 && temp <= 60)) return false;
+  kalTemp = temp;
+  kalLeft = KAL_PROZORA;
+  Serial.printf("{\"kal\":\"start\",\"temp\":%.1f,\"s\":%d}\n", kalTemp, KAL_PROZORA);
+  return true;
+}
+
+void command() {
+  String s = Serial.readStringUntil('\n');
+  s.trim();
+  if (s.startsWith("K")) {
+    if (!startKal(s.substring(1).toFloat())) Serial.println("{\"err\":\"K <temperatura C>, npr. K 27.0\"}");
+  } else if (s == "?") {
+    Serial.printf("{\"off\":[%.1f,%.1f,%.1f,%.1f]}\n", off[0], off[1], off[2], off[3]);
+  }
+}
+
+void endWindow() {
+  float m[4];
+  for (int i = 0; i < 4; i++) {
+    if (n[i] < MAXN / 4) {   // premalo odjeka u prozoru
+      snprintf(last, sizeof(last), "{\"ok\":false,\"err\":\"malo odjeka S%d\",\"n\":%d}", i + 1, n[i]);
+      Serial.println(last);
+      return;
+    }
+    m[i] = median(buf[i], n[i]);
+  }
+
+  if (kalLeft > 0) {
+    kalLeft--;
+    for (int i = 0; i < 4; i++) kalBuf[i][kalLeft] = lroundf(m[i] * 2);   // pola µs
+    if (kalLeft == 0) {
+      float t0 = L / (331.3f + 0.606f * kalTemp) * 1e6f;
+      for (int i = 0; i < 4; i++) off[i] = median(kalBuf[i], KAL_PROZORA) / 2 - t0;
+      prefs.putBytes("off", off, sizeof(off));
+      Serial.printf("{\"kal\":\"gotovo\",\"off\":[%.1f,%.1f,%.1f,%.1f]}\n", off[0], off[1], off[2], off[3]);
+    }
+    snprintf(last, sizeof(last), "{\"ok\":false,\"kal\":%d}", kalLeft);
+    return;
+  }
+
+  // S2 prima od S1 → t12; S1 od S2 → t21; S4 od S3 → t34; S3 od S4 → t43
+  float t12 = m[1] - off[1], t21 = m[0] - off[0], t34 = m[3] - off[3], t43 = m[2] - off[2];
+  float slip = (t12 + t21) - (t34 + t43);
+  Wind w = wind(t12, t21, t34, t43);
+  bool ok = fabsf(slip) < PRESKOK_US;
+  snprintf(last, sizeof(last), "{\"ok\":%s,\"v\":%.2f,\"dir\":%.0f,\"vx\":%.2f,\"vy\":%.2f,\"c\":%.1f,"
+                "\"t\":[%.1f,%.1f,%.1f,%.1f],\"slip\":%.1f,\"n\":%d}",
+                ok ? "true" : "false", w.speed, w.dir, w.vx, w.vy, w.c,
+                t12, t21, t34, t43, slip, n[0]);
+  Serial.println(last);
+}
+
+void setup() {
+  Serial.begin(115200);
+  for (int p = 0; p < 2; p++) { pinMode(TRIG[p], OUTPUT); digitalWrite(TRIG[p], LOW); }
+  for (int e : ECHO) pinMode(e, INPUT);
+  prefs.begin("anemometar");
+  if (prefs.getBytes("off", off, sizeof(off)) != sizeof(off))
+    Serial.println("{\"err\":\"nema kalibracije, posaljite K <temperatura>\"}");
+  selfTest();
+
+  // prvo pokretanje ili nedostupna mreža: AP "Anemometar-Setup" sa portalom na 192.168.4.1
+  WiFiManager wm;
+  wm.setConfigPortalTimeout(180);   // posle 3 min nastavlja da meri i bez Wi-Fi
+  bool wifi = wm.autoConnect("Anemometar-Setup");
+  Serial.printf("{\"wifi\":%s,\"ip\":\"%s\"}\n", wifi ? "true" : "false", WiFi.localIP().toString().c_str());
+
+  web.on("/", [] { web.send_P(200, "text/html; charset=utf-8", PAGE); });
+  web.on("/data", [] { web.send(200, "application/json", last); });
+  web.on("/kal", [] {
+    bool ok = startKal(web.arg("t").toFloat());
+    web.send(ok ? 200 : 400, "application/json", ok ? "{\"kal\":\"start\"}" : "{\"err\":\"temperatura -30..60\"}");
+  });
+  web.begin();
+}
+
+void loop() {
+  static uint32_t start = millis();
+  long f[2];
+  for (int p = 0; p < 2; p++) {
+    measure(p, f);
+    for (int i = 0; i < 2; i++) {
+      int k = 2 * p + i;
+      if (f[i] > 0 && n[k] < MAXN) buf[k][n[k]++] = f[i];
+    }
+    delay(PAUZA_MS);
+  }
+  if (millis() - start >= 1000) {
+    endWindow();
+    for (int &x : n) x = 0;
+    start = millis();
+  }
+  if (Serial.available()) command();
+  web.handleClient();
+}

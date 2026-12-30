@@ -15,6 +15,7 @@ Brzina vetra se računa iz razlike vremena leta zvuka u suprotnim smerovima.
 | [plan-rada.md](plan-rada.md) | stanje projekta i sledeći koraci |
 | [test_jedan_modul/](test_jedan_modul/) | PlatformIO test program za jedan modul |
 | [test_parovi/](test_parovi/) | PlatformIO test program za oba para na nosaču |
+| [anemometar/](anemometar/) | firmware anemometra (merenje, kalibracija, Wi-Fi, web stranica) |
 | [osciloskop/](osciloskop/) | pokušaj USB veze sa osciloskopom Agilent DSO3062A |
 
 ## Hardver
@@ -37,3 +38,15 @@ Serijski port 115200 baud. Ispis po merenju: `R=` TRIG↓→ECHO↑, `F=` TRIG�
 ## Stanje
 
 Vidi [plan-rada.md](plan-rada.md).
+
+## Firmware
+
+```
+cd anemometar
+pio run -t upload
+```
+
+- Prvo pokretanje: Wi-Fi mreža **Anemometar-Setup**, portal na 192.168.4.1 za izbor mreže (WiFiManager).
+- Web stranica: `http://<IP uređaja>` — kompas, brzina, grafikon 5 min, brojevi, kalibracija nule. JSON: `/data`.
+- Serijski port 115200: jedan JSON red u sekundi; komanda `K 20.5` = kalibracija nule na 20,5 °C, `?` = pomaci.
+- Kalibracija nule: senzori pokriveni (bez vetra), upisati stvarnu temperaturu; traje 11 s, čuva se u memoriji ESP32.

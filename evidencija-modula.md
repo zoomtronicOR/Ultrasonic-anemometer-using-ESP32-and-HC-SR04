@@ -168,3 +168,19 @@ Zaključak: brže merenje + medijana u prozoru od 1 s smanjuje šum ~15× u odno
 Medijana nije preskočila ceo period (raspon ≪ 8,7 m/s), ali u mirnom vazduhu; na vetru se odnos nivoa može menjati.
 Za firmware: 46 Hz po paru, medijana 1 s. Zaštita od preskoka: zbir t12+t21 mora biti jednak zbiru t34+t43 (oba = 2L/c);
 odstupanje ~25 µs znači preskok periode u jednom smeru.
+
+## 8. Firmware v1 na nosaču (2026-12-30)
+
+[anemometar/](anemometar/): 46 Hz po paru, medijana 1 s (uvek stvarni uzorak), kalibracija nule = medijana 11 jednosekundnih medijana,
+provera preskoka |(t12+t21) − (t34+t43)| < 8 µs, Wi-Fi preko WiFiManager-a, web stranica.
+
+Probna kalibracija (27 °C, mirni vazduh): pomaci S1..S4 = 465,5 / 460,5 / 418,5 / 476,5 µs.
+Posle kalibracije, 64 s mirnog vazduha:
+
+| | srednje | std | min | max |
+|---|---|---|---|---|
+| vx | −0,09 m/s | 0,21 | −0,70 | 0,00 |
+| vy | −0,02 m/s | 0,19 | −0,35 | +0,69 |
+| brzina | 0,16 m/s | 0,25 | 0,00 | 0,70 |
+
+12/64 prozora (19 %) odbačeno zbog preskoka periode (slip −21…−26 µs) — provera ih ispravno hvata.
