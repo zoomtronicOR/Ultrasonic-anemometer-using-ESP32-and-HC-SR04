@@ -17,6 +17,7 @@ Brzina vetra se računa iz razlike vremena leta zvuka u suprotnim smerovima.
 | [test_parovi/](test_parovi/) | PlatformIO test program za oba para na nosaču |
 | [anemometar/](anemometar/) | firmware anemometra (merenje, kalibracija, Wi-Fi, web stranica) |
 | [osciloskop/](osciloskop/) | pokušaj USB veze sa osciloskopom Agilent DSO3062A |
+| [hardver-predlog/](hardver-predlog/index.html) | predlog novog mernog dela (TDC1000 + TDC7200): blok šema, veze, delovi |
 
 ## Hardver
 

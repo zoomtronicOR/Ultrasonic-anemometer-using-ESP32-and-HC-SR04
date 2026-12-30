@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Predlog novog mernog dela anemometra (TDC1000 + TDC7200)</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--line:#d9d8d2;--acc:#1f6feb;--warn:#b45309;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:auto;padding:32px 20px 64px}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:20px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:18px 0 6px}
+p.lead{color:var(--mut);margin:0 0 20px}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+figure img{width:100%;display:block}
+figcaption{padding:8px 12px;font-size:14px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.card svg{width:100%;height:auto;display:block;margin-bottom:8px}
+.card h3{margin-top:0}
+.card p{margin:4px 0;font-size:14px}
+a{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f0efe9}
+code{font:13px ui-monospace,Consolas,monospace;background:#efeee8;padding:1px 4px;border-radius:3px}
+.warn{border-left:4px solid var(--warn);background:#fff7ed;padding:10px 14px;border-radius:4px;margin:14px 0}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto}
+.diagram svg{min-width:900px;width:100%;height:auto}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Predlog novog mernog dela anemometra</h1>
+<p class="lead">TI TDC1000 (analogni prednji stepen) + TDC7200 (merač vremena) umesto HC-SR04 modula. Nosač, ESP32 i rastojanje L = 174 mm ostaju isti.</p>
+
+<div class="warn"><b>Status:</b> predlog za budući rad, nije izrađen ni testiran. Projekat za sada ostaje na HC-SR04.
+Brojeve pinova i vrednosti komponenata obavezno proveriti u datasheet-ovima pre izrade pločice.</div>
+
+<h2>1. Zašto</h2>
+<p>Test sa ventilatorom (6 m/s po ručnom anemometru) pokazao je da HC-SR04 tačno određuje <b>smer</b>, ali brzinu samo grubo (40–60 % stvarne, različito između dva ista vetra).
+HC-SR04 prijavljuje dolazak signala kad amplituda pređe prag. Vetar menja amplitudu, pa se trenutak detekcije pomera — za cele periode od 25 µs i za delove periode.
+Na L = 174 mm, 1 m/s vetra pomeri vreme leta za samo ~1,4 µs po smeru, pa je ta greška veća od samog signala.</p>
+<p>TDC1000 posle praga meri <b>prolazak signala kroz nulu</b> (faza), koji ne zavisi od amplitude, a TDC7200 meri vreme sa rezolucijom ~55 ps. To je princip koji koriste ultrazvučni merači protoka i profesionalni anemometri.</p>
+
+<h2>2. Šta ostaje — postojeći hardver</h2>
+<div class="grid g3">
+<figure><img src="nosac_odozgo.jpg" alt="Krstasti nosač odozgo sa četiri HC-SR04 modula, oznake Sev, Jug, Zap, Ist"><figcaption>Nosač odozgo: S1 zapad, S2 istok, S3 sever, S4 jug. Nove kapsule idu na ista mesta.</figcaption></figure>
+<figure><img src="nosac_bocno.jpg" alt="Nosač bočno, moduli na kolenima okrenuti jedan prema drugom"><figcaption>Kapsule u paru gledaju jedna u drugu preko sredine krsta, L = 174 mm.</figcaption></figure>
+<figure><img src="nosac_esp32.jpg" alt="Nosač povezan sa ESP32 na pločici sa klemama"><figcaption>ESP32 DevKit na pločici sa klemama — ostaje kao glavni kontroler.</figcaption></figure>
+</div>
+
+<h2>3. Novi delovi</h2>
+<div class="grid g3">
+
+<div class="card">
+<svg viewBox="0 0 240 120" role="img" aria-label="Crtež čipa TDC1000 u TSSOP-28 kućištu">
+<rect width="240" height="120" fill="#f4f3ee"/>
+<g fill="#9a9a94">
+<rect x="50" y="18" width="4" height="12"/><rect x="60" y="18" width="4" height="12"/><rect x="70" y="18" width="4" height="12"/><rect x="80" y="18" width="4" height="12"/><rect x="90" y="18" width="4" height="12"/><rect x="100" y="18" width="4" height="12"/><rect x="110" y="18" width="4" height="12"/><rect x="120" y="18" width="4" height="12"/><rect x="130" y="18" width="4" height="12"/><rect x="140" y="18" width="4" height="12"/><rect x="150" y="18" width="4" height="12"/><rect x="160" y="18" width="4" height="12"/><rect x="170" y="18" width="4" height="12"/><rect x="180" y="18" width="4" height="12"/>
+<rect x="50" y="90" width="4" height="12"/><rect x="60" y="90" width="4" height="12"/><rect x="70" y="90" width="4" height="12"/><rect x="80" y="90" width="4" height="12"/><rect x="90" y="90" width="4" height="12"/><rect x="100" y="90" width="4" height="12"/><rect x="110" y="90" width="4" height="12"/><rect x="120" y="90" width="4" height="12"/><rect x="130" y="90" width="4" height="12"/><rect x="140" y="90" width="4" height="12"/><rect x="150" y="90" width="4" height="12"/><rect x="160" y="90" width="4" height="12"/><rect x="170" y="90" width="4" height="12"/><rect x="180" y="90" width="4" height="12"/>
+</g>
+<rect x="42" y="30" width="152" height="60" rx="3" fill="#2b2b2b"/>
+<circle cx="52" cy="80" r="3" fill="#555"/>
+<text x="118" y="58" fill="#ddd" font-family="monospace" font-size="15" text-anchor="middle">TDC1000</text>
+<text x="118" y="76" fill="#999" font-family="monospace" font-size="10" text-anchor="middle">TSSOP-28</text>
+</svg>
+<h3>TI TDC1000 — 2 kom.</h3>
+<p>Ultrazvučni prednji stepen: pobuda kapsule, pojačavač, prag i detekcija prolaska kroz nulu. Dva kanala = jedna osa (par kapsula).</p>
+<p><a href="https://www.ti.com/product/TDC1000">ti.com/product/TDC1000</a></p>
+</div>
+
+<div class="card">
+<svg viewBox="0 0 240 120" role="img" aria-label="Crtež čipa TDC7200 u TSSOP-14 kućištu">
+<rect width="240" height="120" fill="#f4f3ee"/>
+<g fill="#9a9a94">
+<rect x="84" y="18" width="4" height="12"/><rect x="95" y="18" width="4" height="12"/><rect x="106" y="18" width="4" height="12"/><rect x="117" y="18" width="4" height="12"/><rect x="128" y="18" width="4" height="12"/><rect x="139" y="18" width="4" height="12"/><rect x="150" y="18" width="4" height="12"/>
+<rect x="84" y="90" width="4" height="12"/><rect x="95" y="90" width="4" height="12"/><rect x="106" y="90" width="4" height="12"/><rect x="117" y="90" width="4" height="12"/><rect x="128" y="90" width="4" height="12"/><rect x="139" y="90" width="4" height="12"/><rect x="150" y="90" width="4" height="12"/>
+</g>
+<rect x="76" y="30" width="86" height="60" rx="3" fill="#2b2b2b"/>
+<circle cx="86" cy="80" r="3" fill="#555"/>
+<text x="119" y="58" fill="#ddd" font-family="monospace" font-size="14" text-anchor="middle">TDC7200</text>
+<text x="119" y="76" fill="#999" font-family="monospace" font-size="10" text-anchor="middle">TSSOP-14</text>
+</svg>
+<h3>TI TDC7200 — 2 kom.</h3>
+<p>Merač vremena START→STOP, rezolucija ~55 ps, do 5 STOP impulsa po merenju. Jedan po osi.</p>
+<p><a href="https://www.ti.com/product/TDC7200">ti.com/product/TDC7200</a> · razvojni komplet: <a href="https://www.ti.com/tool/TDC1000-TDC7200EVM">TDC1000-TDC7200EVM</a></p>
+</div>
+
+<div class="card">
+<svg viewBox="0 0 240 120" role="img" aria-label="Crtež vodootporne ultrazvučne kapsule 40 kHz sa dva izvoda">
+<rect width="240" height="120" fill="#f4f3ee"/>
+<rect x="70" y="30" width="70" height="60" rx="6" fill="#b8bcc2"/>
+<rect x="66" y="30" width="10" height="60" rx="3" fill="#8d9197"/>
+<ellipse cx="72" cy="60" rx="6" ry="28" fill="#6f7378"/>
+<rect x="140" y="52" width="20" height="16" fill="#3a3a3a"/>
+<path d="M160 56 C185 56 190 40 215 40" stroke="#c0392b" stroke-width="3" fill="none"/>
+<path d="M160 64 C185 64 190 80 215 80" stroke="#222" stroke-width="3" fill="none"/>
+<text x="105" y="108" fill="#555" font-family="sans-serif" font-size="11" text-anchor="middle">Ø16 mm, 40 kHz</text>
+</svg>
+<h3>Kapsula 40 kHz, predajnik/prijemnik — 4 kom.</h3>
+<p>Ista kapsula i šalje i prima (TDC1000 to zahteva po kanalu). Vodootporna, zatvorena (tip kao na JSN-SR04T), 40 kHz — pogodna za napolje.</p>
+<p>Alternativa: otvorene kapsule TCT40-16 (T i R odvojeno) — tada su potrebne 2 po poziciji.</p>
+</div>
+
+<div class="card">
+<svg viewBox="0 0 240 120" role="img" aria-label="Crtež kvarcnog oscilatora 10,24 MHz">
+<rect width="240" height="120" fill="#f4f3ee"/>
+<rect x="80" y="34" width="80" height="52" rx="6" fill="#c9ccd1" stroke="#9a9ea4"/>
+<text x="120" y="58" fill="#333" font-family="monospace" font-size="12" text-anchor="middle">10.240</text>
+<text x="120" y="74" fill="#555" font-family="monospace" font-size="10" text-anchor="middle">MHz OSC</text>
+</svg>
+<h3>Oscilator 10,24 MHz, 3,3 V — 1 kom.</h3>
+<p>Zajednički takt za sva četiri čipa. TDC1000 deli takt sa 256 → tačno 40 kHz za pobudu kapsule.</p>
+</div>
+
+<div class="card">
+<svg viewBox="0 0 240 120" role="img" aria-label="Crtež male štampane pločice">
+<rect width="240" height="120" fill="#f4f3ee"/>
+<rect x="40" y="22" width="160" height="76" rx="4" fill="#1e6b3a"/>
+<rect x="58" y="40" width="40" height="20" fill="#2b2b2b"/><rect x="58" y="66" width="22" height="18" fill="#2b2b2b"/>
+<rect x="132" y="40" width="40" height="20" fill="#2b2b2b"/><rect x="132" y="66" width="22" height="18" fill="#2b2b2b"/>
+<rect x="108" y="30" width="16" height="10" fill="#c9ccd1"/>
+<g fill="#d4af37"><circle cx="50" cy="90" r="3"/><circle cx="60" cy="90" r="3"/><circle cx="70" cy="90" r="3"/><circle cx="80" cy="90" r="3"/><circle cx="160" cy="90" r="3"/><circle cx="170" cy="90" r="3"/><circle cx="180" cy="90" r="3"/><circle cx="190" cy="90" r="3"/></g>
+</svg>
+<h3>Štampana pločica (ili EVM)</h3>
+<p>Čipovi su u TSSOP kućištima, pa je potrebna mala pločica (npr. iz JLCPCB/PCBWay) ili TI razvojni komplet TDC1000-TDC7200EVM za prve probe jedne ose.</p>
+</div>
+
+</div>
+
+<h2>4. Blok šema</h2>
+<div class="diagram">
+<svg viewBox="0 0 1000 560" role="img" aria-label="Blok šema: ESP32 preko SPI magistrale vezan sa dva para TDC1000 i TDC7200, svaki par pobuđuje dve kapsule jedne ose, zajednički oscilator 10,24 MHz">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#444"/></marker></defs>
+<style>
+.b{fill:#fff;stroke:#333;stroke-width:1.5}.t{font:14px system-ui,sans-serif;fill:#1d1d1b}.s{font:11px ui-monospace,Consolas,monospace;fill:#555}
+.w{stroke:#444;stroke-width:1.5;fill:none}.spi{stroke:#1f6feb;stroke-width:2;fill:none}.clk{stroke:#b45309;stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+.tx{stroke:#2e7d32;stroke-width:2;fill:none}
+</style>
+
+<!-- ESP32 -->
+<rect class="b" x="20" y="200" width="170" height="160" rx="6"/>
+<text class="t" x="105" y="225" text-anchor="middle" font-weight="600">ESP32 DevKit</text>
+<text class="s" x="32" y="250">SCLK GPIO18</text><text class="s" x="32" y="266">MOSI GPIO23</text><text class="s" x="32" y="282">MISO GPIO19</text>
+<text class="s" x="32" y="300">CS ×4, EN, RST</text><text class="s" x="32" y="316">INTB ×2, ERRB ×2</text>
+<text class="s" x="32" y="340">Wi-Fi / web / MQTT</text>
+
+<!-- oscilator -->
+<rect class="b" x="40" y="60" width="130" height="50" rx="6"/>
+<text class="t" x="105" y="83" text-anchor="middle">Oscilator</text><text class="s" x="105" y="100" text-anchor="middle">10,24 MHz</text>
+
+<!-- osa X -->
+<text class="t" x="420" y="36" text-anchor="middle" font-weight="600">Osa X (zapad–istok)</text>
+<rect class="b" x="300" y="60" width="150" height="150" rx="6"/>
+<text class="t" x="375" y="84" text-anchor="middle" font-weight="600">TDC1000 (X)</text>
+<text class="s" x="310" y="106">TX1/RX1 → S1</text><text class="s" x="310" y="122">TX2/RX2 → S2</text>
+<text class="s" x="310" y="144">START, STOP →</text><text class="s" x="310" y="160">TRIGGER ←</text><text class="s" x="310" y="182">CLKIN, SPI, EN</text>
+<rect class="b" x="520" y="80" width="130" height="110" rx="6"/>
+<text class="t" x="585" y="104" text-anchor="middle" font-weight="600">TDC7200 (X)</text>
+<text class="s" x="530" y="126">START, STOP</text><text class="s" x="530" y="142">TRIGG →</text><text class="s" x="530" y="158">CLOCK, SPI</text><text class="s" x="530" y="174">INTB → ESP32</text>
+
+<!-- osa Y -->
+<text class="t" x="420" y="306" text-anchor="middle" font-weight="600">Osa Y (sever–jug)</text>
+<rect class="b" x="300" y="330" width="150" height="150" rx="6"/>
+<text class="t" x="375" y="354" text-anchor="middle" font-weight="600">TDC1000 (Y)</text>
+<text class="s" x="310" y="376">TX1/RX1 → S3</text><text class="s" x="310" y="392">TX2/RX2 → S4</text>
+<text class="s" x="310" y="414">START, STOP →</text><text class="s" x="310" y="430">TRIGGER ←</text><text class="s" x="310" y="452">CLKIN, SPI, EN</text>
+<rect class="b" x="520" y="350" width="130" height="110" rx="6"/>
+<text class="t" x="585" y="374" text-anchor="middle" font-weight="600">TDC7200 (Y)</text>
+<text class="s" x="530" y="396">START, STOP</text><text class="s" x="530" y="412">TRIGG →</text><text class="s" x="530" y="428">CLOCK, SPI</text><text class="s" x="530" y="444">INTB → ESP32</text>
+
+<!-- kapsule -->
+<g>
+<circle cx="800" cy="90" r="26" fill="#d7dade" stroke="#333"/><text class="t" x="800" y="95" text-anchor="middle">S1</text><text class="s" x="840" y="95">zapad</text>
+<circle cx="800" cy="180" r="26" fill="#d7dade" stroke="#333"/><text class="t" x="800" y="185" text-anchor="middle">S2</text><text class="s" x="840" y="185">istok</text>
+<circle cx="800" cy="360" r="26" fill="#d7dade" stroke="#333"/><text class="t" x="800" y="365" text-anchor="middle">S3</text><text class="s" x="840" y="365">sever</text>
+<circle cx="800" cy="450" r="26" fill="#d7dade" stroke="#333"/><text class="t" x="800" y="455" text-anchor="middle">S4</text><text class="s" x="840" y="455">jug</text>
+</g>
+<path class="w" d="M800 116 V154" stroke-dasharray="3 3"/><text class="s" x="808" y="140">L = 174 mm</text>
+<path class="w" d="M800 386 V424" stroke-dasharray="3 3"/><text class="s" x="808" y="410">L = 174 mm</text>
+
+<!-- veze TDC1000 → kapsule -->
+<path class="tx" d="M450 100 H700 V90 H774"/>
+<path class="tx" d="M450 120 H720 V180 H774"/>
+<path class="tx" d="M450 370 H700 V360 H774"/>
+<path class="tx" d="M450 390 H720 V450 H774"/>
+
+<!-- TDC1000 ↔ TDC7200 -->
+<path class="w" d="M450 140 H520" marker-end="url(#ar)"/>
+<path class="w" d="M520 160 H450" marker-end="url(#ar)"/>
+<path class="w" d="M450 410 H520" marker-end="url(#ar)"/>
+<path class="w" d="M520 430 H450" marker-end="url(#ar)"/>
+
+<!-- SPI magistrala -->
+<path class="spi" d="M190 260 H250 V200 H300"/>
+<path class="spi" d="M250 200 V520 H585 V460"/>
+<path class="spi" d="M250 470 H300"/>
+<path class="spi" d="M250 230 H260 V240 H490 V200 H520" />
+<text class="s" x="200" y="252" fill="#1f6feb">SPI</text>
+
+<!-- takt -->
+<path class="clk" d="M170 85 H280 V180 H300"/>
+<path class="clk" d="M280 85 V40 H585 V80"/>
+<path class="clk" d="M280 180 V450 H300"/>
+<path class="clk" d="M280 300 H480 V350 H520"/>
+<text class="s" x="190" y="78" fill="#b45309">CLK</text>
+
+<!-- legenda -->
+<g transform="translate(700,510)">
+<path class="spi" d="M0 0 H30"/><text class="s" x="36" y="4">SPI (SCLK, MOSI, MISO + CS)</text>
+<path class="clk" d="M0 18 H30"/><text class="s" x="36" y="22">takt 10,24 MHz</text>
+<path class="tx" d="M0 36 H30"/><text class="s" x="36" y="40">pobuda / prijem kapsule</text>
+</g>
+</svg>
+</div>
+
+<h2>5. Tabela veza</h2>
+<p>Predlog dodele pinova ESP32. Napajanje svih čipova 3,3 V iz ESP32 regulatora ili zasebnog LDO-a (preporuka: zaseban LDO za analogni deo).</p>
+<table>
+<thead><tr><th>Signal</th><th>ESP32</th><th>TDC1000 (X)</th><th>TDC7200 (X)</th><th>TDC1000 (Y)</th><th>TDC7200 (Y)</th></tr></thead>
+<tbody class="num">
+<tr><td>SPI takt</td><td>GPIO18</td><td>SCLK</td><td>SCLK</td><td>SCLK</td><td>SCLK</td></tr>
+<tr><td>SPI podaci ka čipu</td><td>GPIO23</td><td>SDI</td><td>DIN</td><td>SDI</td><td>DIN</td></tr>
+<tr><td>SPI podaci ka ESP32</td><td>GPIO19</td><td>SDO</td><td>DOUT</td><td>SDO</td><td>DOUT</td></tr>
+<tr><td>Izbor čipa (CS)</td><td>GPIO5 / 17 / 16 / 4</td><td>CSB ← GPIO5</td><td>CSB ← GPIO17</td><td>CSB ← GPIO16</td><td>CSB ← GPIO4</td></tr>
+<tr><td>Uključenje</td><td>GPIO27</td><td>EN</td><td>ENABLE</td><td>EN</td><td>ENABLE</td></tr>
+<tr><td>Reset</td><td>GPIO14</td><td>RESET</td><td>—</td><td>RESET</td><td>—</td></tr>
+<tr><td>Kraj merenja</td><td>GPIO34 (X), GPIO35 (Y)</td><td>—</td><td>INTB → GPIO34</td><td>—</td><td>INTB → GPIO35</td></tr>
+<tr><td>Greška (npr. nema odjeka)</td><td>GPIO32 (X), GPIO33 (Y)</td><td>ERRB → GPIO32</td><td>—</td><td>ERRB → GPIO33</td><td>—</td></tr>
+<tr><td>Takt 10,24 MHz</td><td>—</td><td>CLKIN</td><td>CLOCK</td><td>CLKIN</td><td>CLOCK</td></tr>
+<tr><td>Pokretanje merenja</td><td>—</td><td>TRIGGER ← TDC7200 TRIGG</td><td>TRIGG</td><td>TRIGGER ← TDC7200 TRIGG</td><td>TRIGG</td></tr>
+<tr><td>Početak / kraj vremena</td><td>—</td><td>START, STOP →</td><td>START, STOP</td><td>START, STOP →</td><td>START, STOP</td></tr>
+<tr><td>Kapsule</td><td>—</td><td>TX1/RX1 → S1, TX2/RX2 → S2</td><td>—</td><td>TX1/RX1 → S3, TX2/RX2 → S4</td><td>—</td></tr>
+</tbody>
+</table>
+<p style="font-size:14px;color:var(--mut)">GPIO34/35/32/33 su na postojećoj pločici već povezani sa nosačem (sada ECHO, preko razdelnika 1 kΩ / 2 kΩ). Za novi hardver razdelnike ukloniti — svi signali su 3,3 V.</p>
+
+<h2>6. Kako bi merilo</h2>
+<ol>
+<li>ESP32 preko SPI podesi TDC1000: pobuda 40 kHz (takt / 256), broj impulsa, pojačanje, prag, režim „merenje protoka“ (smena kanala posle svakog merenja).</li>
+<li>ESP32 pokrene TDC7200; on preko TRIGG pokreće TDC1000, koji šalje paket kroz S1 i daje START.</li>
+<li>S2 primi paket; TDC1000 posle praga čeka prolazak kroz nulu i daje STOP impulse (do 5).</li>
+<li>TDC7200 javi kraj preko INTB; ESP32 pročita vremena preko SPI → t12. Sledeće merenje automatski u suprotnom smeru → t21.</li>
+<li>Formula ostaje ista: v = L/2 · (1/t12 − 1/t21). Prosek više STOP impulsa i više merenja smanjuje šum.</li>
+</ol>
+
+<h2>7. Spisak delova</h2>
+<table>
+<thead><tr><th>Deo</th><th>Kom.</th><th>Napomena</th></tr></thead>
+<tbody>
+<tr><td>TI TDC1000 (TSSOP-28)</td><td>2</td><td>jedan po osi</td></tr>
+<tr><td>TI TDC7200 (TSSOP-14)</td><td>2</td><td>jedan po osi</td></tr>
+<tr><td>Kapsula 40 kHz, predajnik/prijemnik, vodootporna</td><td>4</td><td>sve četiri iz iste serije</td></tr>
+<tr><td>Oscilator 10,24 MHz, 3,3 V</td><td>1</td><td>zajednički takt</td></tr>
+<tr><td>LDO 3,3 V za analogni deo</td><td>1</td><td>mirno napajanje TDC1000</td></tr>
+<tr><td>Pasivne komponente po datasheet-u</td><td>—</td><td>kondenzatori za razdvajanje, filter i spregu kapsula</td></tr>
+<tr><td>Štampana pločica</td><td>1</td><td>ili TDC1000-TDC7200EVM za probu jedne ose</td></tr>
+<tr><td>Oklopljen kabl do kapsula</td><td>4</td><td>kratko, signal prijema je reda mV</td></tr>
+</tbody>
+</table>
+
+<h2>8. Rizici i otvorena pitanja</h2>
+<ul>
+<li>TDC1000 je pre svega namenjen kapsulama od stotina kHz do MHz (merenje protoka tečnosti); 40 kHz je u opsegu (takt / 256), ali pojačanje i filtriranje za vazduh treba proveriti na probi.</li>
+<li>Zatvorene kapsule od 40 kHz „zvone“ dugo posle pobude; na L = 174 mm (~500 µs) to treba proveriti — možda je potrebno veće L ili manje impulsa.</li>
+<li>Potrebna je sopstvena pločica (TSSOP) — veći posao od povezivanja gotovih modula.</li>
+<li>Firmware se menja samo u delu merenja (SPI umesto ECHO); kalibracija, web, MQTT i Home Assistant ostaju.</li>
+</ul>
+
+<h3>Alternativa: Analog Devices (Maxim) MAX35103</h3>
+<p>Prednji stepen i merač vremena u jednom čipu (jedan po osi), takođe sa detekcijom prolaska kroz nulu. Manje čipova, ali TQFN kućište i namenjen prvenstveno vodomerima; podršku za 40 kHz proveriti u datasheet-u.
+<a href="https://www.analog.com/en/products/max35103.html">analog.com/MAX35103</a></p>
+
+</main>
+</body>
+</html>
